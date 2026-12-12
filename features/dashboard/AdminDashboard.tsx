@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { LeadFormDialog } from "./components/LeadFormDialog";
 import LeadRow from "./components/LeadRow";
+import LeadRevenueTable from "./components/LeadRevenueTable";
 import { Lead } from "@/lib/validators/lead";
 import { useConfirmation } from "@/hooks/use-confirmation";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ type LeadTab = "active" | "submitted";
 const LEADS_PER_PAGE = 25;
 
 export default function AdminDashboard() {
+  const [showRevenue, setShowRevenue] = useState(false);
   const trpc = useTRPC();
   const router = useRouter();
 
@@ -233,6 +235,18 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-muted/20 dark:bg-zinc-950">
+      <nav aria-label="Admin views" className="flex shrink-0 gap-2 border-b px-3 py-2 sm:px-4 lg:px-5">
+        <Button size="sm" variant={showRevenue ? "ghost" : "secondary"} aria-pressed={!showRevenue} onClick={() => setShowRevenue(false)}>
+          Leads
+        </Button>
+        <Button size="sm" variant={showRevenue ? "secondary" : "ghost"} aria-pressed={showRevenue} onClick={() => setShowRevenue(true)}>
+          Job Revenue
+        </Button>
+      </nav>
+
+      {showRevenue ? (
+        <LeadRevenueTable />
+      ) : (
       <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4 lg:p-5">
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
           {/* LEADS */}
@@ -574,6 +588,8 @@ export default function AdminDashboard() {
           </section>
         </div>
       </div>
+
+      )}
 
       <LeadFormDialog
         open={isDialogOpen}
