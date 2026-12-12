@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1797117893464,
-      "tag": "0006_lead_completed_price",
+      "when": 1797117282055,
+      "tag": "0006_living_thunderbolt_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797118103225,
+      "tag": "0007_lead_price_nonnegative",
       "breakpoints": true
     }
   ]

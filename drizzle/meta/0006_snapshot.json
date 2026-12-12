@@ -1,5 +1,5 @@
 {
-  "id": "6d6f26d6-fb61-42ec-9d28-90599e194d5f",
+  "id": "a7a6b40c-c46c-4a5b-98c2-e2987c71991e",
   "prevId": "c2b7c5ae-465b-4c6c-b9bf-b561817a1ac4",
   "version": "7",
   "dialect": "postgresql",
@@ -19,6 +19,12 @@
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
+        },
+        "signing_request_id": {
+          "name": "signing_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "is_active": {
           "name": "is_active",
@@ -55,7 +61,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "access_codes_signing_request_id_signing_requests_id_fk": {
+          "name": "access_codes_signing_request_id_signing_requests_id_fk",
+          "tableFrom": "access_codes",
+          "tableTo": "signing_requests",
+          "columnsFrom": [
+            "signing_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "access_codes_code_unique": {
@@ -316,6 +336,12 @@
           "notNull": true,
           "default": "'Potential'"
         },
+        "completed_price_cents": {
+          "name": "completed_price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -329,12 +355,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "completed_price_cents": {
-          "name": "completed_price_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -342,12 +362,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "leads_completed_price_nonnegative": {
-          "name": "leads_completed_price_nonnegative",
-          "value": "\"leads\".\"completed_price_cents\" >= 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.signing_requests": {
@@ -361,17 +376,28 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "token": {
-          "name": "token",
-          "type": "varchar(64)",
+        "token_number": {
+          "name": "token_number",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "signing_requests_token_number_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
         },
         "lead_id": {
           "name": "lead_id",
-          "type": "serial",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "pdf_path": {
           "name": "pdf_path",
@@ -381,6 +407,18 @@
         },
         "pdf_file_name": {
           "name": "pdf_file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "signature_box": {
+          "name": "signature_box",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "signed_pdf_path": {
+          "name": "signed_pdf_path",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -473,11 +511,11 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "signing_requests_token_unique": {
-          "name": "signing_requests_token_unique",
+        "signing_requests_token_number_unique": {
+          "name": "signing_requests_token_number_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "token"
+            "token_number"
           ]
         }
       },
