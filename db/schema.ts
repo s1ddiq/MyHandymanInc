@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   integer,
   jsonb,
   pgTable,
@@ -20,25 +22,34 @@ type SignatureBox = {
   height: number;
 };
 
-export const leads = pgTable("leads", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone").notNull(),
-  description: text("description").notNull(),
-  notes: text("notes"),
-  appointment: text("appointment"),
-  job_details: text("job_details"),
-  location: text("location"),
-  customer_notes: text("customer_notes"),
-  service: text("service").notNull(),
-  customer_timeframe: text("customer_timeframe"),
-  status: text("status").notNull().default("Potential"),
-  // Store USD in whole cents. Null means the amount has not been recorded.
-  completedPriceCents: integer("completed_price_cents"),
-  created_at: timestamp("created_at").defaultNow().notNull(),
-  updated_at: timestamp("updated_at").defaultNow().notNull(),
-});
+export const leads = pgTable(
+  "leads",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    description: text("description").notNull(),
+    notes: text("notes"),
+    appointment: text("appointment"),
+    job_details: text("job_details"),
+    location: text("location"),
+    customer_notes: text("customer_notes"),
+    service: text("service").notNull(),
+    customer_timeframe: text("customer_timeframe"),
+    status: text("status").notNull().default("Potential"),
+    // Null means that no amount has been recorded for this job.
+    completedPriceCents: integer("completed_price_cents"),
+    created_at: timestamp("created_at").defaultNow().notNull(),
+    updated_at: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "leads_completed_price_nonnegative",
+      sql`${table.completedPriceCents} >= 0`,
+    ),
+  ],
+);
 
 export const accessCodes = pgTable("access_codes", {
   id: serial("id").primaryKey(),
