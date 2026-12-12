@@ -40,10 +40,16 @@ export const leads = pgTable(
     status: text("status").notNull().default("Potential"),
     // Null means that no amount has been recorded for this job.
     completedPriceCents: integer("completed_price_cents"),
+    contractorChargeCents: integer("contractor_charge_cents"),
+    totalPriceCents: integer("total_price_cents"),
+    stripeFeesCents: integer("stripe_fees_cents"),
     created_at: timestamp("created_at").defaultNow().notNull(),
     updated_at: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
+    check("leads_contractor_charge_cents_nonnegative", sql`${table.contractorChargeCents} >= 0`),
+    check("leads_total_price_cents_nonnegative", sql`${table.totalPriceCents} >= 0`),
+    check("leads_stripe_fees_cents_nonnegative", sql`${table.stripeFeesCents} >= 0`),
     check(
       "leads_completed_price_nonnegative",
       sql`${table.completedPriceCents} >= 0`,
