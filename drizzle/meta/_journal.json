@@ -43,6 +43,13 @@
       "when": 1792864590082,
       "tag": "0005_military_magneto",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797117282055,
+      "tag": "0006_living_thunderbolt_ross",
+      "breakpoints": true
     }
   ]
 }

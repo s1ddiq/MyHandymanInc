@@ -34,6 +34,8 @@ export const leads = pgTable("leads", {
   service: text("service").notNull(),
   customer_timeframe: text("customer_timeframe"),
   status: text("status").notNull().default("Potential"),
+  // Store USD in whole cents. Null means the amount has not been recorded.
+  completedPriceCents: integer("completed_price_cents"),
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
