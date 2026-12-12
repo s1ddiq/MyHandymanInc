@@ -16,9 +16,17 @@ const usd = new Intl.NumberFormat("en-US", {
 const JOBS_PER_PAGE = 25;
 
 const amountFields = [
-  { name: "customerCharge", valueKey: "customerChargeCents", label: "Customer charge" },
-  { name: "totalPrice", valueKey: "totalPriceCents", label: "Invoice total" },
-  { name: "contractorCharge", valueKey: "contractorChargeCents", label: "Contractor charge" },
+  {
+    name: "customerCharge",
+    valueKey: "customerChargeCents",
+    label: "Customer charge",
+  },
+  // { name: "totalPrice", valueKey: "totalPriceCents", label: "Invoice total" },
+  {
+    name: "contractorCharge",
+    valueKey: "contractorChargeCents",
+    label: "Contractor charge",
+  },
   { name: "stripeFees", valueKey: "stripeFeesCents", label: "Stripe fees" },
 ] as const;
 
@@ -30,7 +38,11 @@ function netEarnings(job: {
   const { customerChargeCents, contractorChargeCents, stripeFeesCents } = job;
 
   // An unknown cost could overstate earnings. Enter 0 when there is no cost.
-  if (customerChargeCents === null || contractorChargeCents === null || stripeFeesCents === null) {
+  if (
+    customerChargeCents === null ||
+    contractorChargeCents === null ||
+    stripeFeesCents === null
+  ) {
     return null;
   }
 
@@ -63,7 +75,8 @@ export default function LeadRevenueTable({
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       },
-      onError: () => toast.error("Could not export customers. Please try again."),
+      onError: () =>
+        toast.error("Could not export customers. Please try again."),
     }),
   );
 
@@ -123,9 +136,16 @@ export default function LeadRevenueTable({
   const netTotal = earnings.reduce((sum, value) => sum + value, 0);
   const query = search.trim().toLowerCase();
   const reviewJobs = jobs.filter((job) => {
-    const hasAmount = amountFields.some(({ valueKey }) => job[valueKey] !== null);
-    const hasMissingAmount = amountFields.some(({ valueKey }) => job[valueKey] === null);
-    return hasMissingAmount && (hasAmount || job.status.toLowerCase() === "completed");
+    const hasAmount = amountFields.some(
+      ({ valueKey }) => job[valueKey] !== null,
+    );
+    const hasMissingAmount = amountFields.some(
+      ({ valueKey }) => job[valueKey] === null,
+    );
+    return (
+      hasMissingAmount &&
+      (hasAmount || job.status.toLowerCase() === "completed")
+    );
   });
   const scope = reviewOnly ? reviewJobs : recordedOnly ? recorded : jobs;
   const matchingJobs = scope.filter((job) =>
@@ -144,7 +164,9 @@ export default function LeadRevenueTable({
       <div className="mx-auto max-w-7xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">{reviewOnly ? "Needs Review" : "Job Revenue"}</h1>
+            <h1 className="text-2xl font-bold">
+              {reviewOnly ? "Needs Review" : "Job Revenue"}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {reviewOnly
                 ? "Fill in missing amounts for completed jobs and jobs with a price or cost already entered."
@@ -156,35 +178,42 @@ export default function LeadRevenueTable({
             disabled={exportCustomers.isPending}
             onClick={() => exportCustomers.mutate()}
           >
-            {exportCustomers.isPending ? "Exporting…" : "Export all customers to CSV"}
+            {exportCustomers.isPending
+              ? "Exporting…"
+              : "Export all customers to CSV"}
           </Button>
         </header>
 
-        {!reviewOnly && <dl className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border bg-background p-4">
-            <dt className="text-sm text-muted-foreground">Customer charges</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
-              {usd.format(totalCents / 100)}
-            </dd>
-          </div>
-          <div className="rounded-xl border bg-background p-4">
-            <dt className="text-sm text-muted-foreground">
-              Net earnings
-            </dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
-              {earnings.length ? usd.format(netTotal / 100) : "—"}
-            </dd>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {earnings.length} {earnings.length === 1 ? "job" : "jobs"} with charges and costs entered
-            </p>
-          </div>
-          <div className="rounded-xl border bg-background p-4">
-            <dt className="text-sm text-muted-foreground">Jobs missing costs</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
-              {recorded.length - earnings.length}
-            </dd>
-          </div>
-        </dl>}
+        {!reviewOnly && (
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border bg-background p-4">
+              <dt className="text-sm text-muted-foreground">
+                Customer charges
+              </dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {usd.format(totalCents / 100)}
+              </dd>
+            </div>
+            <div className="rounded-xl border bg-background p-4">
+              <dt className="text-sm text-muted-foreground">Net earnings</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {earnings.length ? usd.format(netTotal / 100) : "—"}
+              </dd>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {earnings.length} {earnings.length === 1 ? "job" : "jobs"} with
+                charges and costs entered
+              </p>
+            </div>
+            <div className="rounded-xl border bg-background p-4">
+              <dt className="text-sm text-muted-foreground">
+                Jobs missing costs
+              </dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {recorded.length - earnings.length}
+              </dd>
+            </div>
+          </dl>
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           <Input
@@ -198,17 +227,19 @@ export default function LeadRevenueTable({
             }}
             className="w-full sm:max-w-xs"
           />
-          {!reviewOnly && <label className="inline-flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={recordedOnly}
-              onChange={(event) => {
-                setRecordedOnly(event.target.checked);
-                setPage(1);
-              }}
-            />
-            Recorded prices only
-          </label>}
+          {!reviewOnly && (
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={recordedOnly}
+                onChange={(event) => {
+                  setRecordedOnly(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Recorded prices only
+            </label>
+          )}
         </div>
 
         {revenueQuery.isError && (
@@ -232,29 +263,44 @@ export default function LeadRevenueTable({
                   Status
                 </th>
                 {amountFields.map(({ name, label }) => (
-                  <th key={name} scope="col" className="whitespace-nowrap px-3 py-3">{label}</th>
+                  <th
+                    key={name}
+                    scope="col"
+                    className="whitespace-nowrap px-3 py-3"
+                  >
+                    {label}
+                  </th>
                 ))}
-                <th scope="col" className="whitespace-nowrap px-3 py-3">Net earnings</th>
-                <th scope="col" className="px-3 py-3"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="whitespace-nowrap px-3 py-3">
+                  Net earnings
+                </th>
+                <th scope="col" className="px-3 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {visible.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-5 text-muted-foreground">
-                    {reviewOnly && !query ? "No jobs need review." : "No matching jobs."}
+                    {reviewOnly && !query
+                      ? "No jobs need review."
+                      : "No matching jobs."}
                   </td>
                 </tr>
               )}
 
               {visible.map((job) => {
-                const saving = savePrice.isPending && savePrice.variables?.id === job.id;
+                const saving =
+                  savePrice.isPending && savePrice.variables?.id === job.id;
                 const formId = `job-amounts-${job.id}`;
                 const net = netEarnings(job);
 
                 return (
                   <tr key={job.id}>
-                    <th scope="row" className="px-4 py-3 font-medium">{job.name}</th>
+                    <th scope="row" className="px-4 py-3 font-medium">
+                      {job.name}
+                    </th>
                     <td className="px-4 py-3">{job.service}</td>
                     <td className="px-4 py-3 capitalize">{job.status}</td>
                     {amountFields.map(({ name, valueKey, label }) => {
@@ -268,19 +314,31 @@ export default function LeadRevenueTable({
                             inputMode="decimal"
                             aria-label={`${label} in US dollars for ${job.name}, lead ${job.id}`}
                             placeholder="—"
-                            defaultValue={cents === null ? "" : (cents / 100).toFixed(2)}
+                            defaultValue={
+                              cents === null ? "" : (cents / 100).toFixed(2)
+                            }
                             className="h-8 w-24 tabular-nums"
                             disabled={saving}
                           />
                         </td>
                       );
                     })}
-                    <td className={`whitespace-nowrap px-3 py-3 font-semibold tabular-nums ${net !== null && net < 0 ? "text-destructive" : ""}`}>
+                    <td
+                      className={`whitespace-nowrap px-3 py-3 font-semibold tabular-nums ${net !== null && net < 0 ? "text-destructive" : ""}`}
+                    >
                       {net === null ? "—" : usd.format(net / 100)}
                     </td>
                     <td className="px-3 py-3">
-                      <form id={formId} onSubmit={(event) => handleSave(event, job.id)}>
-                        <Button type="submit" size="sm" variant="outline" disabled={savePrice.isPending}>
+                      <form
+                        id={formId}
+                        onSubmit={(event) => handleSave(event, job.id)}
+                      >
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="outline"
+                          disabled={savePrice.isPending}
+                        >
                           {saving ? "Saving…" : "Save"}
                         </Button>
                       </form>
@@ -292,9 +350,13 @@ export default function LeadRevenueTable({
           </table>
         </div>
         {matchingJobs.length > 0 && (
-          <nav aria-label="Job pages" className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Job pages"
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
             <p aria-live="polite" className="text-sm text-muted-foreground">
-              Showing {start + 1}–{start + visible.length} of {matchingJobs.length} jobs
+              Showing {start + 1}–{start + visible.length} of{" "}
+              {matchingJobs.length} jobs
             </p>
             {pageCount > 1 && (
               <div className="flex items-center gap-2">
@@ -306,7 +368,9 @@ export default function LeadRevenueTable({
                 >
                   Previous
                 </Button>
-                <span className="text-sm tabular-nums">{currentPage} / {pageCount}</span>
+                <span className="text-sm tabular-nums">
+                  {currentPage} / {pageCount}
+                </span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -320,7 +384,8 @@ export default function LeadRevenueTable({
           </nav>
         )}
         <p className="text-xs text-muted-foreground">
-          Net earnings = customer charge − contractor charge − Stripe fees. Enter 0 for a cost that does not apply.
+          Net earnings = customer charge − contractor charge − Stripe fees.
+          Enter 0 for a cost that does not apply.
         </p>
       </div>
     </section>
