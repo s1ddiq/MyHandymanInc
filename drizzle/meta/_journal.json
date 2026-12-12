@@ -64,6 +64,13 @@
       "when": 1797118901554,
       "tag": "0008_lead_job_costs",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797119762431,
+      "tag": "0009_technician_assignments",
+      "breakpoints": true
     }
   ]
 }
