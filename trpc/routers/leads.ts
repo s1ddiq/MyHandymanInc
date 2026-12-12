@@ -13,7 +13,13 @@ import { desc, eq, getTableColumns, ne } from "drizzle-orm";
 import { getCurrentRole } from "@/lib/utils/roles";
 
 // Keep revenue out of the general lead responses used by sales reps.
-const { completedPriceCents, ...leadColumns } = getTableColumns(leads);
+const {
+  completedPriceCents,
+  contractorChargeCents,
+  totalPriceCents,
+  stripeFeesCents,
+  ...leadColumns
+} = getTableColumns(leads);
 
 const completedPriceInput = z
   .string()
@@ -32,7 +38,36 @@ const completedPriceInput = z
     z.number().int().max(2_147_483_647, "The amount is too large.").nullable(),
   );
 
+// Quote CSV cells and neutralize spreadsheet formulas in customer-entered text.
+function csvCell(value: string | number | Date | null) {
+  if (value === null) return "";
+  if (typeof value === "number") return String(value);
+
+  let text = value instanceof Date ? value.toISOString() : value;
+  if (/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/u.test(text)) {
+    text = "'" + text;
+  }
+
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
 export const leadsRouter = createTRPCRouter({
+  exportCustomers: adminProcedure.mutation(async () => {
+    const customers = await db.select().from(leads).orderBy(leads.id);
+    const columns = getTableColumns(leads);
+    const keys = Object.keys(columns) as (keyof typeof columns)[];
+    const header = keys.map((key) =>
+      key === "completedPriceCents" ? "customer_charge_cents" : columns[key].name,
+    );
+
+    return [
+      header.map(csvCell).join(","),
+      ...customers.map((customer) =>
+        keys.map((key) => csvCell(customer[key])).join(","),
+      ),
+    ].join("\r\n");
+  }),
+
   getRevenue: adminProcedure.query(async () =>
     db
       .select({
@@ -40,23 +75,36 @@ export const leadsRouter = createTRPCRouter({
         name: leads.name,
         service: leads.service,
         status: leads.status,
-        completedPriceCents,
+        customerChargeCents: completedPriceCents,
+        contractorChargeCents,
+        totalPriceCents,
+        stripeFeesCents,
       })
       .from(leads)
       .orderBy(desc(leads.created_at), desc(leads.id)),
   ),
 
-  saveCompletedPrice: adminProcedure
+  saveJobAmounts: adminProcedure
     .input(
       z.object({
         id: z.number().int().positive().max(2_147_483_647),
-        amount: completedPriceInput,
+        customerCharge: completedPriceInput,
+        contractorCharge: completedPriceInput,
+        totalPrice: completedPriceInput,
+        stripeFees: completedPriceInput,
       }),
     )
     .mutation(async ({ input }) => {
       const [updated] = await db
         .update(leads)
-        .set({ completedPriceCents: input.amount, updated_at: new Date() })
+        // Save the whole job breakdown in one update.
+        .set({
+          completedPriceCents: input.customerCharge,
+          contractorChargeCents: input.contractorCharge,
+          totalPriceCents: input.totalPrice,
+          stripeFeesCents: input.stripeFees,
+          updated_at: new Date(),
+        })
         .where(eq(leads.id, input.id))
         .returning({ id: leads.id });
       if (!updated) {
