@@ -7,10 +7,10 @@ import { useMemo, useState } from "react";
 import { LeadFormDialog } from "./components/LeadFormDialog";
 import LeadRow from "./components/LeadRow";
 import LeadRevenueTable from "./components/LeadRevenueTable";
+import TechnicianJobsView from "./components/TechnicianJobsView";
 import { Lead } from "@/lib/validators/lead";
 import { useConfirmation } from "@/hooks/use-confirmation";
 import { toast } from "sonner";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,12 +26,12 @@ import { cn } from "@/lib/utils/utils";
 import { formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
 
-type LeadTab = "active" | "submitted";
+type DashboardView = "leads" | "submitted" | "revenue" | "technicians";
 
 const LEADS_PER_PAGE = 25;
 
 export default function AdminDashboard() {
-  const [view, setView] = useState<"leads" | "revenue" | "review">("leads");
+  const [view, setView] = useState<DashboardView>("leads");
   const trpc = useTRPC();
   const router = useRouter();
 
@@ -40,7 +40,7 @@ export default function AdminDashboard() {
   const [selectedLeadForView, setSelectedLeadForView] = useState<Lead | null>(
     null,
   );
-  const [activeTab, setActiveTab] = useState<LeadTab>("active");
+  const isSubmittedView = view === "submitted";
   const [search, setSearch] = useState("");
   const [visibleLeadCount, setVisibleLeadCount] = useState(LEADS_PER_PAGE);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -157,7 +157,7 @@ export default function AdminDashboard() {
     [allLeads, search],
   );
 
-  const currentList = activeTab === "active" ? activeLeads : submittedLeads;
+  const currentList = isSubmittedView ? submittedLeads : activeLeads;
   const isSearching = search.trim().length > 0;
 
   // Search results show every match. Without a search, show 25 leads at a time.
@@ -176,9 +176,10 @@ export default function AdminDashboard() {
     setVisibleLeadCount(LEADS_PER_PAGE);
   };
 
-  const handleTabChange = (value: string) => {
-    setActiveTab(value as LeadTab);
-    setVisibleLeadCount(LEADS_PER_PAGE);
+  const handleViewChange = (nextView: DashboardView) => {
+    setView(nextView);
+    setSelectedLeadForView(null);
+    handleSearchChange("");
   };
 
   const handleRefresh = async () => {
@@ -238,23 +239,26 @@ export default function AdminDashboard() {
       <nav aria-label="Admin views" className="flex shrink-0 flex-wrap gap-2 border-b px-3 py-2 sm:px-4 lg:px-5">
         {([
           ["leads", "Leads"],
+          ["submitted", "Submitted Leads"],
           ["revenue", "Job Revenue"],
-          ["review", "Needs Review"],
+          ["technicians", "Technicians"],
         ] as const).map(([id, label]) => (
           <Button
             key={id}
             size="sm"
             variant={view === id ? "secondary" : "ghost"}
             aria-pressed={view === id}
-            onClick={() => setView(id)}
+            onClick={() => handleViewChange(id)}
           >
             {label}
           </Button>
         ))}
       </nav>
 
-      {view !== "leads" ? (
-        <LeadRevenueTable key={view} reviewOnly={view === "review"} />
+      {view === "revenue" ? (
+        <LeadRevenueTable />
+      ) : view === "technicians" ? (
+        <TechnicianJobsView />
       ) : (
       <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4 lg:p-5">
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -287,32 +291,11 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* TABS */}
-            <div className="shrink-0 border-b p-3 sm:p-4">
-              <Tabs value={activeTab} onValueChange={handleTabChange}>
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="active">
-                    Active
-                    <Badge variant="secondary" className="ml-2">
-                      {activeLeads.length}
-                    </Badge>
-                  </TabsTrigger>
-
-                  <TabsTrigger value="submitted">
-                    Submitted
-                    <Badge variant="secondary" className="ml-2">
-                      {submittedLeads.length}
-                    </Badge>
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
             {/* LIST HEADER */}
             <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold">
-                  {activeTab === "active" ? "Active Leads" : "Submitted Leads"}
+                  {isSubmittedView ? "Submitted Leads" : "Active Leads"}
                 </h2>
 
                 <Badge variant="secondary">{currentList.length}</Badge>
@@ -342,17 +325,19 @@ export default function AdminDashboard() {
                 <div className="flex h-full min-h-[300px] flex-col items-center justify-center px-4 text-center text-muted-foreground">
                   <Inbox className="mb-3 h-10 w-10 opacity-50" />
 
-                  <p className="font-medium">No {activeTab} leads</p>
+                  <p className="font-medium">
+                    {isSubmittedView ? "No submitted leads" : "No active leads"}
+                  </p>
 
                   <p className="mt-1 text-xs">
                     {search
                       ? "Try changing your search."
-                      : activeTab === "active"
-                        ? "New customer inquiries will appear here."
-                        : "Submitted leads will appear here."}
+                      : isSubmittedView
+                        ? "Leads submitted by sales reps will appear here."
+                        : "New customer inquiries will appear here."}
                   </p>
 
-                  {!search && (
+                  {!search && !isSubmittedView && (
                     <Button
                       variant="outline"
                       size="sm"

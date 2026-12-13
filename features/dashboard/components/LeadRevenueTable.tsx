@@ -49,11 +49,7 @@ function netEarnings(job: {
   return customerChargeCents - contractorChargeCents - stripeFeesCents;
 }
 
-export default function LeadRevenueTable({
-  reviewOnly = false,
-}: {
-  reviewOnly?: boolean;
-}) {
+export default function LeadRevenueTable() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -135,19 +131,7 @@ export default function LeadRevenueTable({
   const earnings = recorded.map(netEarnings).filter((value) => value !== null);
   const netTotal = earnings.reduce((sum, value) => sum + value, 0);
   const query = search.trim().toLowerCase();
-  const reviewJobs = jobs.filter((job) => {
-    const hasAmount = amountFields.some(
-      ({ valueKey }) => job[valueKey] !== null,
-    );
-    const hasMissingAmount = amountFields.some(
-      ({ valueKey }) => job[valueKey] === null,
-    );
-    return (
-      hasMissingAmount &&
-      (hasAmount || job.status.toLowerCase() === "completed")
-    );
-  });
-  const scope = reviewOnly ? reviewJobs : recordedOnly ? recorded : jobs;
+  const scope = recordedOnly ? recorded : jobs;
   const matchingJobs = scope.filter((job) =>
     [job.name, job.service, job.status].some((value) =>
       value.toLowerCase().includes(query),
@@ -165,12 +149,10 @@ export default function LeadRevenueTable({
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">
-              {reviewOnly ? "Needs Review" : "Job Revenue"}
+              Job Revenue
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {reviewOnly
-                ? "Fill in missing amounts for completed jobs and jobs with a price or cost already entered."
-                : "Track charges and costs for each job. Invoice total is for reference."}
+              Track charges and costs for each job. Invoice total is for reference.
             </p>
           </div>
           <Button
@@ -184,36 +166,34 @@ export default function LeadRevenueTable({
           </Button>
         </header>
 
-        {!reviewOnly && (
-          <dl className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border bg-background p-4">
-              <dt className="text-sm text-muted-foreground">
-                Customer charges
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {usd.format(totalCents / 100)}
-              </dd>
-            </div>
-            <div className="rounded-xl border bg-background p-4">
-              <dt className="text-sm text-muted-foreground">Net earnings</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {earnings.length ? usd.format(netTotal / 100) : "—"}
-              </dd>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {earnings.length} {earnings.length === 1 ? "job" : "jobs"} with
-                charges and costs entered
-              </p>
-            </div>
-            <div className="rounded-xl border bg-background p-4">
-              <dt className="text-sm text-muted-foreground">
-                Jobs missing costs
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {recorded.length - earnings.length}
-              </dd>
-            </div>
-          </dl>
-        )}
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border bg-background p-4">
+            <dt className="text-sm text-muted-foreground">
+              Customer charges
+            </dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              {usd.format(totalCents / 100)}
+            </dd>
+          </div>
+          <div className="rounded-xl border bg-background p-4">
+            <dt className="text-sm text-muted-foreground">Net earnings</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              {earnings.length ? usd.format(netTotal / 100) : "—"}
+            </dd>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {earnings.length} {earnings.length === 1 ? "job" : "jobs"} with
+              charges and costs entered
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-4">
+            <dt className="text-sm text-muted-foreground">
+              Jobs missing costs
+            </dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              {recorded.length - earnings.length}
+            </dd>
+          </div>
+        </dl>
 
         <div className="flex flex-wrap items-center gap-3">
           <Input
@@ -227,19 +207,17 @@ export default function LeadRevenueTable({
             }}
             className="w-full sm:max-w-xs"
           />
-          {!reviewOnly && (
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={recordedOnly}
-                onChange={(event) => {
-                  setRecordedOnly(event.target.checked);
-                  setPage(1);
-                }}
-              />
-              Recorded prices only
-            </label>
-          )}
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={recordedOnly}
+              onChange={(event) => {
+                setRecordedOnly(event.target.checked);
+                setPage(1);
+              }}
+            />
+            Recorded prices only
+          </label>
         </div>
 
         {revenueQuery.isError && (
@@ -283,9 +261,7 @@ export default function LeadRevenueTable({
               {visible.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-5 text-muted-foreground">
-                    {reviewOnly && !query
-                      ? "No jobs need review."
-                      : "No matching jobs."}
+                    No matching jobs.
                   </td>
                 </tr>
               )}

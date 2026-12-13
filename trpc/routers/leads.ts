@@ -8,16 +8,17 @@ import {
 } from "../init";
 import { createLeadSchema } from "@/lib/validators/lead";
 import { db } from "@/db";
-import { leads } from "@/db/schema";
+import { leads, technicians } from "@/db/schema";
 import { desc, eq, getTableColumns, ne } from "drizzle-orm";
 import { getCurrentRole } from "@/lib/utils/roles";
 
-// Keep revenue out of the general lead responses used by sales reps.
+// Keep admin-only fields out of the general lead responses used by sales reps.
 const {
   completedPriceCents,
   contractorChargeCents,
   totalPriceCents,
   stripeFeesCents,
+  technicianId,
   ...leadColumns
 } = getTableColumns(leads);
 
@@ -51,9 +52,67 @@ function csvCell(value: string | number | Date | null) {
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
+const recordId = z.number().int().positive().max(2_147_483_647);
+
 export const leadsRouter = createTRPCRouter({
+  getTechnicianJobs: adminProcedure.query(async () => {
+    const [roster, jobs] = await Promise.all([
+      db.select().from(technicians).orderBy(technicians.name, technicians.id),
+      db
+        .select({
+          id: leads.id,
+          name: leads.name,
+          service: leads.service,
+          status: leads.status,
+          technicianId,
+        })
+        .from(leads)
+        .orderBy(desc(leads.created_at), desc(leads.id)),
+    ]);
+
+    return { roster, jobs };
+  }),
+
+  createTechnician: adminProcedure
+    .input(z.object({ name: z.string().trim().min(1).max(100) }))
+    .mutation(async ({ input }) => {
+      const [technician] = await db.insert(technicians).values(input).returning();
+      return technician;
+    }),
+
+  assignTechnician: adminProcedure
+    .input(z.object({ leadId: recordId, technicianId: recordId.nullable() }))
+    .mutation(async ({ input }) => {
+      if (input.technicianId !== null) {
+        const [technician] = await db
+          .select({ id: technicians.id })
+          .from(technicians)
+          .where(eq(technicians.id, input.technicianId));
+
+        if (!technician) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Technician not found." });
+        }
+      }
+
+      const [job] = await db
+        .update(leads)
+        .set({ technicianId: input.technicianId, updated_at: new Date() })
+        .where(eq(leads.id, input.leadId))
+        .returning({ id: leads.id, technicianId });
+
+      if (!job) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Lead not found." });
+      }
+
+      return job;
+    }),
+
   exportCustomers: adminProcedure.mutation(async () => {
-    const customers = await db.select().from(leads).orderBy(leads.id);
+    const customers = await db
+      .select({ lead: getTableColumns(leads), technicianName: technicians.name })
+      .from(leads)
+      .leftJoin(technicians, eq(technicians.id, technicianId))
+      .orderBy(leads.id);
     const columns = getTableColumns(leads);
     const keys = Object.keys(columns) as (keyof typeof columns)[];
     const header = keys.map((key) =>
@@ -61,9 +120,9 @@ export const leadsRouter = createTRPCRouter({
     );
 
     return [
-      header.map(csvCell).join(","),
-      ...customers.map((customer) =>
-        keys.map((key) => csvCell(customer[key])).join(","),
+      [...header, "technician_name"].map(csvCell).join(","),
+      ...customers.map(({ lead, technicianName }) =>
+        [...keys.map((key) => csvCell(lead[key])), csvCell(technicianName)].join(","),
       ),
     ].join("\r\n");
   }),

@@ -22,6 +22,11 @@ type SignatureBox = {
   height: number;
 };
 
+export const technicians = pgTable("technicians", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+});
+
 export const leads = pgTable(
   "leads",
   {
@@ -38,6 +43,9 @@ export const leads = pgTable(
     service: text("service").notNull(),
     customer_timeframe: text("customer_timeframe"),
     status: text("status").notNull().default("Potential"),
+    technicianId: integer("technician_id").references(() => technicians.id, {
+      onDelete: "set null",
+    }),
     // Null means that no amount has been recorded for this job.
     completedPriceCents: integer("completed_price_cents"),
     contractorChargeCents: integer("contractor_charge_cents"),
